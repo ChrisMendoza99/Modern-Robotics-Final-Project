@@ -1,16 +1,14 @@
 import numpy as np
 import mujoco
-from numpy.ma.core import allclose
 from kin import fk, jacobian_point
 
 # This python file tests the Forward Kinematics,
 # and the Jacobian
 
-
-# How many test do we want to run for the
+# How many test do we want to run??
 TEST_RUNS = 100
-# Epsilon
-EPS = 1e-9
+# epsilon
+EPS = 1e-6
 # Extract the XML, and the data, and create a list of names.
 model = mujoco.MjModel.from_xml_path("mujoco_menagerie/franka_emika_panda/panda.xml")
 data = mujoco.MjData(model)
@@ -27,8 +25,12 @@ rng = np.random.default_rng(0)
 # ever simulating, as means of verifying its efficacy.
 # by running and iterating through n-runs (TEST_RUNS).
 
-# In this function, we take 7 random function and run them through
-# fk(q),
+# In this function, we take 7 random angles and run them through
+# fk(q), then take the results from fk(q) into frames, which holds
+# our 8 T-Matracies (or 'frames' as I call it), then extract and
+# compare the rotational and positional to the MuJoCos numbers, a
+# nd check to see for any mismatches and check what is our biggest
+# differnce in position and rotation, and what was the worst difference
 def forward_kin_test():
     failure = 0
     worst = 0.0
@@ -38,8 +40,8 @@ def forward_kin_test():
         q = rng.uniform(-np.pi, np.pi, 7)
         # Put them through the fk function
         frames = fk(q)
-        # Put the angles back in the
-        data.qpos[:7] = q 
+        # Set the joint angles in the sim equal to the 7 random angles
+        data.qpos[:7] = q
         mujoco.mj_kinematics(model, data)
         for i in range(8):
             # Extract the positional and rotational features from the T-Matrix
@@ -62,8 +64,8 @@ def forward_kin_test():
     print("failures:", failure)
     print("worst difference:", worst)
 
-
-
+# With our Jacobian Test, it is comparing the finite differences
+# of the forward kinematics (fk)
 def jacobian_test():
     # Setup the random number variable
     rng = np.random.default_rng(1)
@@ -72,25 +74,27 @@ def jacobian_test():
     # can update the counter
     failure = 0
     worst = 0
+
     # Run through the loop
     for trial in range(TEST_RUNS):
-        epsilon = 1e-6
         # Get 7 random angles
         q = rng.uniform(-np.pi, np.pi,7)
         #Put them in the fk function
         frames = fk(q)
+        # Extract our T-Matrix for the End-Effector, since there are 7 T-Matrix
+        endf_frame = frames[7][:3, 3]
         #Get the jacoabian
-        J = jacobian_point(frames, frames[7][:3, 3], 7)
+        J = jacobian_point(frames, endf_frame, 7)
         #Iterate 7 times go
         for j in range(7):
             dq = np.zeros(7)
-            dq[j] = epsilon
+            dq[j] = EPS
             frames_plus = fk(q + dq)
             frames_minus = fk(q - dq)
             p_plus = frames_plus[7][:3, 3]
             p_minus = frames_minus[7][:3, 3]
-            num_col = (p_plus - p_minus) / (2 * epsilon)
-            if not np.allclose(num_col, J[:, j], atol=epsilon):
+            num_col = (p_plus - p_minus) / (2 * EPS)
+            if not np.allclose(num_col, J[:, j], atol=EPS):
                 failure = failure + 1
                 print("Trial:", trial, "| joint:", j)
             diff = np.max(np.abs(num_col - J[:, j]))
@@ -103,7 +107,6 @@ def jacobian_test():
 
 def jacobian_links_tests():
     rng = np.random.default_rng(2)
-    EPS = 1e-6
     failure = 0
     worst = 0.0
     for trial in range(TEST_RUNS):

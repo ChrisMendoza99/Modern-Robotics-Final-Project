@@ -94,14 +94,13 @@ LINK_FIXED_ROT = [
 HAND_OFFSET = np.array([0.0, 0.0, 0.107])
 HAND_OFFSET_ROT = Rz(ang_to_rad(-45))
 
-#   The command in order to obtain joint limit in radians, this gets the
-#   cat mujoco_menagerie/franka_emika_panda/panda.xml | grep 'range'
+#   cat mujoco_menagerie/franka_emika_panda/panda.xml | grep 'range' is the
+#   command used in order to obtain the joint limits.
 JOINT_LOWER = np.array([-2.897, -1.763, -2.897, -3.072, -2.897, -0.018, -2.897])
 JOINT_UPPER = np.array([ 2.897,  1.763,  2.897, -0.070,  2.897,  3.752,  2.897])
 
-
 # This function takes both the rotational matrix (3x3) and positional vector (3x1).
-# and combines them into the Transformational Matrix (4x4)
+# and combines them into the Transformational Matrix (4x4), and returns T
 def tran_matrix(R, p):
     T = np.eye(4) # We have a 4x4 Identity Matrix
     #Next we just enter our Rotational and Positional Aspects

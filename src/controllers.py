@@ -1,76 +1,81 @@
 import numpy as np
-import mujoco as mj
-from kin import arm_clearence, fk, jacobian_point
+from kin import arm_clearence,  fk, jacobian_point
 from kin import JOINT_LOWER, JOINT_UPPER
 LAMBDA = 0.01
 
-# This gets use the positional and positional velocity
-def desired(t, A, B, T):
-    t = min(t, T)
-    s = 3*(t/T)**2 - 2*(t/T)**3
-    s_dot = 6*t/T**2 - 6*t**2/T**3
-    x_d = A + s*(B-A)
-    x_dot = s_dot*(B-A)
-    return x_d, x_dot
+# This gets the desired positional and positional velocity
+def desired(t, start, end, duration):
+    t = min(t, duration)
+    tau = t / duration                                  # the fraction of time that has passed
 
-# We implement the psuedo-inverse in order to
-# avoid singularity issues.
+    progress = 3 * tau**2 - 2 * tau**3                  # s(t) is the fraction of the path covered
+    progress_rate = (6 * tau - 6 * tau**2) / duration   # This is the derivative of s(t) or progress as its called (ds/dt)
+
+    position = start + progress * (end - start)         # x_d(t)
+    velocity = progress_rate * (end - start)            # ẋ_d(t) (dx_d / dt)
+
+    return position, velocity
+
+# We use the damping to handle the singularities
 def damped_psuedoinverse(J, lam):
     A = J @ J.T + lam**2 * np.eye(3)
     X = np.linalg.solve(A, J)
-
     return X.T
 
 # This basic controller does a couple of things, but the tl;dr, it gets the velocity of the joint.
-# q -> Angle
+# q -> joint angle
 # t -> Time
-# A -> The starting position we want to be at
-# B -> The position we want to be at
-# T -> The total time to get there e.g 5 seconds
-# K -> Error Correction
-def basic_controller(q, t, A, B, T, K):
+# start -> The starting position we want to be at
+# end -> The position we want to be at
+# duration -> The total time to get there e.g 5 seconds
+# feedback_gain -> Feedback Gain
+def basic_controller(q, t, start, end, duration, feedback_gain):
     frames = fk(q)
-    x = frames[7][:3, 3]
-    J = jacobian_point(frames, x, 7)
-    x_d, x_dot = desired(t, A, B, T)
-    v = x_dot + K * (x_d - x)
-    q_dot = damped_psuedoinverse(J, LAMBDA) @ v
-    return q_dot, x, x_d
+    endf_pos = frames[7][:3, 3]
+    J = jacobian_point(frames, endf_pos, 7)
+    desired_pos, desired_vel = desired(t, start, end, duration)
+    vel = desired_vel + feedback_gain * (desired_pos - endf_pos)
+    q_dot = damped_psuedoinverse(J, LAMBDA) @ vel
+    return q_dot, endf_pos, desired_pos
 
 
-# This avoidance controller is used make sure we do not collide with the
-# object.
-# q -> Angle
+# This avoidance controller is used make sure we do not collide with the object.
+# q -> joint angle
 # t -> Time
-# A -> The starting position we want to be at
-# B -> The position we want to be at
-# T -> The total time to get there e.g 5 seconds
-# K -> Error Correction
+# start -> The starting position we want to be at
+# end -> The position we want to be at
+# durtaion -> The total time to get there e.g 5 seconds
+# feedback_gain -> Feedback Gain
 # center -> the speheres center
 # sphere_r -> radius of the sphere
-
-def avoidance_controller(q, t, A, B, T, K, center, sphere_r, link_r, d_safe, gain, k_lim, margin):
+# d_safe -> the clearence distance, below which obstacle push is enabled. As the arm gets closer, the push on it grows
+# link_r -> The thickness of each link
+# gain -> How strongly do we want a joint to be pused away from the sphere once in range of d_safe?
+# margin -> How close a joint can get to its limit before the limit push is enabled on
+# k_lim -> How strongly a joint is puched back once it is inside the margin
+def avoidance_controller(q, t, start, end, duration, feedback_gain, center, sphere_r, link_r, d_safe, gain, k_lim, margin):
     # tracking of the controller
     frames = fk(q)
-    x = frames[7][:3, 3]
-    J = jacobian_point(frames, x, 7)
+    endf_effector = frames[7][:3, 3]
+    J = jacobian_point(frames, endf_effector, 7)
     J_pinv = damped_psuedoinverse(J, LAMBDA)
-    x_d, x_dot = desired(t, A, B, T)
-    q_dot = J_pinv @ (x_dot + K * (x_d - x))
+    desired_pos, desired_vel = desired(t, start, end, duration)
+    q_dot = J_pinv @ (desired_vel + feedback_gain * (desired_pos - endf_effector))
     # Create the secondary motion q_dot_0, starting from nothing
     q_dot_0 = np.zeros(7)
 
-    # Obstacle push, when the motor approaches the
+    # Obstacle push, when the arm approaches the
     # object it will know the distance to which it
     # is approaching, by using the arm_clearence
-    d, p, k = arm_clearence(frames, center, sphere_r, link_r)
-    if d < d_safe:
+    best_clearence, p, k = arm_clearence(frames, center, sphere_r, link_r)
+    if best_clearence < d_safe:
         n = (p - center) / np.linalg.norm(p - center)
         J_c = jacobian_point(frames, p, k)
-        q_dot_0 = q_dot_0 + gain * (d_safe - d) * (J_c.T @ n)
+        q_dot_0 = q_dot_0 + gain * (d_safe - best_clearence) * (J_c.T @ n)
 
-    # Joint Limit push and checked, in the scenario where our
-    # motors break off course
+    # Joint Limit push and checked, to make sure
+    # that joints do not go pass their mechanical
+    # limit
     for i in range(7):
         if q[i] > JOINT_UPPER[i] - margin:
             q_dot_0[i] = q_dot_0[i] - k_lim * (q[i] - (JOINT_UPPER[i] - margin))
@@ -81,7 +86,7 @@ def avoidance_controller(q, t, A, B, T, K, center, sphere_r, link_r, d_safe, gai
     N = np.eye(7) - J_pinv @ J
     q_dot = q_dot + N @ q_dot_0
 
-    return q_dot, x, x_d, d
+    return q_dot, endf_effector, desired_pos, best_clearence
 
 
 if __name__ == "__main__":
@@ -109,22 +114,22 @@ if __name__ == "__main__":
 
     #Testing without using the MuJoCo
     q = q_home.copy()
-    A = fk(q)[7][:3, 3]
-    B = A + np.array([0.0, 0.4, 0.0])
-    T = 5.0 # Total time
+    start = fk(q)[7][:3, 3] # Our starting postion
+    end = start + np.array([0.0, 0.4, 0.0]) # Our desired end goal position
+    duration = 5.0 # Total duration
     dt = 0.002 # The timestep
-    K = 5.0 # K is our Error Correction
+    feedback_gain = 5.0 # K is our feedback gain
     max_err = 0.0 # The error that occurs during caculation
     n_steps = int((T + 1.0)/dt) # Convert this into a big number for conversions sake
     for k in range(n_steps):
         t = k * dt #Since we are doing approximately ~3000, we renormalize the steps
-        q_dot, x, x_d = basic_controller(q, t, A,B,T,K) # Run the basic controller
-        err = np.linalg.norm(x_d - x) # This measures the distance error, not any percentage!
+        q_dot, endf_pos, desired_pos = basic_controller(q, t, start,end, duration,feedback_gain) # Run the basic controller
+        err = np.linalg.norm(desired_pos - endf_pos) # This measures the distance error
         max_err = max(max_err, err) # What is the maximum error we get when running
-        q = q + q_dot * dt # caculate the position of the End-Effector
+        q = q + q_dot * dt # calculate the new position of the joint angle by adding the displacement
 
-    print("Our starting position at A: ", A)
-    print("Our final position at B: ", q)
+    print("Our starting position at A: ", start)
+    print("Our final position at B: ", end)
     print("Error: ", max_err, "mm")
 
     # Testing the avoidence control!
@@ -143,7 +148,7 @@ if __name__ == "__main__":
 
     for k in range(n_steps):
         t = k * dt
-        q_dot, x, x_d, d = avoidance_controller(q, t, A, B, T, K, center, sphere_r, link_r, d_safe, gain, k_lim, margin)
+        q_dot, x, x_d, d = avoidance_controller(q, t, start, end, duration, feedback_gain, center, sphere_r, link_r, d_safe, gain, k_lim, margin)
         err = np.linalg.norm(x_d - x)
         # if err > max_err:
         #     max_err = err

@@ -1,0 +1,4 @@
+.venv/
+src/__pycache__/
+sim_results.txt
+mjmodel.mjb
