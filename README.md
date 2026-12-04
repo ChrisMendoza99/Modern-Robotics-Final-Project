@@ -1,4 +1,4 @@
-# Obstacle-Avoiding Trajectory Tracking for the Franka Panda 🦾
+# Modern Robotics - Final Project 🦾
 
 <!-- TODO (your words): 2–3 sentences on the goal. Suggested points:
      the hand follows a straight line from A to B; a basic controller tracks it but the
