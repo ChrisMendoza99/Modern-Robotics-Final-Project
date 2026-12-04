@@ -152,11 +152,3 @@ tracking error and min clearance and saves the data to `results/`.
 | `k_lim` | 50 | <!-- TODO --> |
 
 ---
-
-## References
-
-- Caltech ME115 course handout on the damped pseudo-inverse:
-  https://robotics.caltech.edu/~jwb/courses/ME115/handouts/damped.pdf
-- MuJoCo: https://mujoco.org
-- MuJoCo Menagerie (Franka Panda model): https://github.com/google-deepmind/mujoco_menagerie
-<!-- TODO: course textbook / lecture notes -->
