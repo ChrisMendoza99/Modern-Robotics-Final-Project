@@ -19,9 +19,11 @@ functions and no ROS/ROS2 are used in the controllers.
 
 ## Demo
 
-| Basic controller | Avoidance controller |
-|---|---|
-| <video src="videos/basic_controller_video.mp4" controls width="300"></video> | <video src="videos/avoid_controller_video.mp4" controls width="300"></video> |
+### Basic controller
+<video src="videos/basic_controller_video.mp4" controls width="600"></video>
+
+### Avoidance controller
+<video src="videos/avoid_controller_video.mp4" controls width="600"></video>
 
 Green line: desired path (A → B). Red line: the path the hand actually took.
 The text in the corner shows the time and the arm's clearance to the sphere.
