@@ -1,4 +1,4 @@
-# Obstacle-Avoiding Trajectory Tracking for the Franka Panda 🦾
+# Modern Robotics - Final Project 🦾
 
 The goal of this is to have a robotic arm move from point A to point B, while attempting avoid a collision with
 an object in its way. Two controllers were developed to demonstrate the efficacy of the controller, they are the
