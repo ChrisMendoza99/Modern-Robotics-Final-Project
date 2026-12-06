@@ -9,7 +9,7 @@ All kinematics, Jacobians and controllers are written from scratch with NumPy.
 MuJoCo is used **only** as the physics simulator and renderer; no robotics library
 functions and no ROS/ROS2 are used in the controllers.
 
-**Homepage:** (https://chrismendoza99.github.io/Modern-Robotics-Final-Project/)
+**Homepage:** [Project homepage](https://chrismendoza99.github.io/Modern-Robotics-Final-Project/)
 
 ---
 
@@ -33,10 +33,10 @@ Sphere radius 0.10 m, links modeled as 0.09 m-radius tubes, move duration 8 s.
 | Basic | 4.7 mm | **−142 mm** (collision) |
 | Avoidance | 9.6 mm | **+13 mm** (clear) |
 
-![Clearence](data_results/Error_and_Clearance_version2.png)
+![clearance](data_results/Error_and_Clearance_version2.png)
 
 
-The following plot above shows 2 separate graphs, error and clearence. It illustrates the clear exchange when having a robotics move out of the way of an object, with the basic controls error being more minimal versus the avoidance errors, and this also is shown in the clearence, where the avoidance does avoid the sphere at the cost of tracking error. 
+The following plot above shows 2 separate graphs, error and clearance. It illustrates the clear exchange when having a robotics move out of the way of an object, with the basic controls error being more minimal versus the avoidance errors, and this also is shown in the clearance, where the avoidance does avoid the sphere at the cost of tracking error. 
 
 ---
 
@@ -50,7 +50,7 @@ The following plot above shows 2 separate graphs, error and clearence. It illust
 | `simulate.py` | Runs either controller in MuJoCo, draws the paths, logs results |
 | `draw.py` | Helpers for drawing the paths and status text in the viewer |
 | `plots.py` | Makes the error/clearance plots |
-| `results/` | Logged data (`.npz`) and plots |
+| `data_results/` | Logged data (`.npz`) and plots |
 | `videos/` | Recordings of both controllers |
 
 ---
@@ -98,7 +98,7 @@ python src/kin_verify.py              # checks the kinematics and Jacobian (all 
 python src/controllers.py         # quick math-only test of both controllers (no window)
 python src/simulate.py basic      # basic controller in the MuJoCo viewer
 python src/simulate.py avoid      # avoidance controller in the MuJoCo viewer
-python src/plots.py               # Plots the Error and Clearence
+python src/plots.py               # Plots the Error and clearance
 ```
 
 Close the viewer window after the move finishes; `simulate.py` then prints the max
@@ -113,12 +113,12 @@ tracking error and min clearance and saves the data to `data_results/`.
 ---
 
 ## How it works
-Both controllers use the same equations/functions, but the more relavent:
+Both controllers use the same equations/functions, but the more relevant:
 - **Forward kinematics** - This takes in the 7 joint angles, and then it gives the pose of both the links and the hand. Then with the pose, it is then for the hand's position in order to measure the tracking error, and the joint's position axis in order to build the Jacobian.
 - **Jacobian** - In the context of controller, it determines the speed of a point by a joint.
-- **Damped Psuedoinverse** - The Damped Psuedoinverse is used in order to turn the end-effecotr velocity into joint speeds, while the damping aspect prevents any and all blow ups near the singularities.
-- **Basic controller** - With those 3, the basic controller can then follow the path velocity, with a P correction (thats the feedback gain). Although it tracks it correctly, it does not avoid the object, thus why it hit its. By 
-- **Avoidance controller** - Does the same proces as the Basic controller, only now it includes the null-space terms in it, which adds the internal joint velocity.
+- **Damped Psuedo-Inverse** - The damped psuedo-inverse is used in order to turn the end-effector velocity into joint speeds, while the damping aspect prevents any and all blow ups near the singularities.
+- **Basic controller** - With those 3, the basic controller can then follow the path velocity, with a P correction (thats the feedback gain). Although it tracks it correctly, it does not avoid the object. Thus, making the robotic arm collide with the sphere object.
+- **Avoidance controller** - Does the same process as the Basic controller, only now it includes the null-space terms in it, which adds the internal joint velocity.
 
 
 ### Why the basic controller fails
@@ -140,7 +140,7 @@ The avoidance controller fixes what the basic controller does, implementing meth
       failures: 0
       worst difference: 1.671182914275704e-10
 ---
-This is to verify whether or not the functions in place work was intented by measuring testing the forward kinematics, jacobian. This to verify before hand that the functions work as intended before running the simulation.
+This is to verify whether or not the functions in place work was intended by measuring testing the forward kinematics, jacobian. This to verify before hand that the functions work as intended before running the simulation.
 
 ## Parameters
 
@@ -151,7 +151,7 @@ This is to verify whether or not the functions in place work was intented by mea
 | `LAMBDA` | 0.01 | This serves as our damping factor in the psuedoinverse. |
 | `sphere_r` | 0.10 m | This is the radius of the sphere. |
 | `link_r` | 0.09 m | The thickness of the link. |
-| `d_safe` | 0.15 m | This is the clearence distance, when arm is closed to the object, it pushes it away. |
+| `d_safe` | 0.15 m | This is the clearance distance, when arm is closed to the object, it pushes it away. |
 | `gain` | 300 | This determines how strongly it pushes away once inside d_safe.   |
 | `margin` | 0.3 rad | How close a joint can get to its limit push turns on. |
 | `k_lim` | 50 | How strongly a joint is pushed once inside that margin. |
