@@ -144,7 +144,7 @@ if __name__ == "__main__":
         q = q + q_dot * dt
     print("avoidance: max error", max_err * 1000, "mm | min clearance", min_clear * 1000,
             "mm | fastest joint", max_qdot, "rad/s")
-gave us the positions but also the angles to which it is at.
+#   gave us the positions but also the angles to which it is at.
 #   For example, quat="1 1 0 0", its layed like this quat: w x y z, w is equal to cos(θ/2).
 #   The way calculate it is via atan((insert what angle is rotating), w). For instance given
 #   quat="1 1 0 0" => atan(1, 1) = 2 * 45° = 90°. If x = -1 on the quat xml, then its -90°
