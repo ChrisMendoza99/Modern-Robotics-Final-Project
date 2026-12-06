@@ -68,7 +68,7 @@ issues in terms of compatibility. )
 
 ```bash
 sudo apt update
-sudo apt install -y git python3-venv python3-pip libegl1 ffmpeg
+sudo apt install -y git python3-venv python3-pip python3-tk libegl1 ffmpeg
 ```
 
 ### 2. Get the code and the robot model
