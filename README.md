@@ -1,13 +1,9 @@
 # Obstacle-Avoiding Trajectory Tracking for the Franka Panda 🦾
 
-<!-- TODO (your words): 2–3 sentences on the goal. Suggested points:
-     the hand follows a straight line from A to B; a basic controller tracks it but the
-     arm runs into a sphere; the designed controller tracks the same line while keeping
-     the arm clear, using the arm's spare (null-space) motion. -->
 The goal of this is to have a robotic arm move from point A to point B, while attempting avoid a collision with
 an object in its way. Two controllers were developed to demonstrate the efficacy of the controller, they are the
-Basic controller and the 
-
+Basic controller and the Avoidance controller, both follow the same path from point A to point B. The difference
+is that the avoidance controller utilizes the arm's null space to push away from the sphere, and still keep to the same path.
 
 All kinematics, Jacobians and controllers are written from scratch with NumPy.
 MuJoCo is used **only** as the physics simulator and renderer; no robotics library
@@ -37,10 +33,10 @@ Sphere radius 0.10 m, links modeled as 0.09 m-radius tubes, move duration 8 s.
 | Basic | 4.7 mm | **−142 mm** (collision) |
 | Avoidance | 9.6 mm | **+13 mm** (clear) |
 
-<!-- TODO: add the plots, e.g. ![Clearance](results/clearance.png) -->
+![Clearence](data_results/Error_and_Clearance_version2.png)
 
-<!-- TODO (your words): one short paragraph on what the plots show and the trade-off
-     (a few mm more tracking error in exchange for staying clear). -->
+
+The following plot above shows 2 separate graphs, error and clearence. It illustrates the clear exchange when having a robotics move out of the way of an object, with the basic controls error being more minimal versus the avoidance errors, and this also is shown in the clearence, where the avoidance does avoid the sphere at the cost of clearence. 
 
 ---
 
@@ -50,10 +46,10 @@ Sphere radius 0.10 m, links modeled as 0.09 m-radius tubes, move duration 8 s.
 |---|---|
 | `kin.py` | Forward kinematics, Jacobian, clearance between arm and sphere |
 | `controllers.py` | Desired path, damped pseudoinverse, basic and avoidance controllers |
-| `verify.py` | Checks FK against MuJoCo and the Jacobian against finite differences |
+| `kin_verify.py` | Checks FK against MuJoCo and the Jacobian against finite differences |
 | `simulate.py` | Runs either controller in MuJoCo, draws the paths, logs results |
 | `draw.py` | Helpers for drawing the paths and status text in the viewer |
-| `plots.py` | <!-- TODO: your plot script's real name --> Makes the error/clearance plots |
+| `plots.py` | Makes the error/clearance plots |
 | `results/` | Logged data (`.npz`) and plots |
 | `videos/` | Recordings of both controllers |
 
@@ -62,8 +58,11 @@ Sphere radius 0.10 m, links modeled as 0.09 m-radius tubes, move duration 8 s.
 ## How to run
 
 Tested on **Ubuntu 24.04** with Python 3.12 and MuJoCo 4.0.1.
-(I developed on Arch Linux inside an Ubuntu 24.04 container using distrobox.)
-On Windows, use WSL2 with Ubuntu; the viewer window needs Windows 11 (WSLg).
+
+(The following code was developed on Arch Linux, however out necessity, distrobox
+was used in order to **Ubuntu 24.04** on the system, and further alleviate any
+issues in terms of compatibility. )
+
 
 ### 1. System packages
 
@@ -95,7 +94,7 @@ pip install -r requirements.txt
 ### 4. Run
 
 ```bash
-python verify.py              # checks the kinematics and Jacobian (all tests should report 0 failures)
+python kin_verify.py              # checks the kinematics and Jacobian (all tests should report 0 failures)
 python controllers.py         # quick math-only test of both controllers (no window)
 python simulate.py basic      # basic controller in the MuJoCo viewer
 python simulate.py avoid      # avoidance controller in the MuJoCo viewer
@@ -114,27 +113,32 @@ tracking error and min clearance and saves the data to `results/`.
 ---
 
 ## How it works
+Both controllers use the same equations/functions, but the more relavent:
+- **Forward kinematics** - This takes the in the joint angles, and then turns gives the pose of both the links and the hand. The controller only works with the position from the links and the position.
+- **Jacobian** - In the context of controller, it determines the speed of a point by a joint
+- **Damped Psuedoinverse** - We use this in order to avoid any blow-ups near the singularities.
+- **Basic controller** - With those 3, the basic controller can then follow the path velocity, with a P correction (thats the feedback gain). Although it tracks it correctly, it does not avoid the object, thus why it hit its. By 
+- **Avoidance controller** - Does the same proces as the Basic controller, with the null-space term. The q̇₀ term is what pushes the arm away from the sphere in the simulation, and the 
 
-<!-- TODO (your words) for each part. Equations you may want to include:
-
-  Forward kinematics:   T_0i = T_01 · T_12 · … ,  each T = [R_fixed·Rz(q_i)  p; 0 1]
-  Jacobian column j:    J_j = z_j × (p − p_j)
-  Damped pseudoinverse: J⁺ = Jᵀ (J Jᵀ + λ² I)⁻¹
-  Basic controller:     q̇ = J⁺ (ẋ_d + K (x_d − x))
-  Avoidance controller: q̇ = J⁺ (ẋ_d + K (x_d − x)) + (I − J⁺J) q̇₀
-                        q̇₀ = gain (d_safe − d) J_cᵀ n  (+ joint-limit push)
--->
 
 ### Why the basic controller fails
-<!-- TODO -->
+The basic controller fails because it only tracks the end-effectors, while picking the minimum joint motion. Thus it never uses the Null Space on the arm.
 
 ### How the avoidance controller fixes it
-<!-- TODO -->
+The avoidance controller fixes what the basic controller does, implementing methods that computes and push away from it and passes that push through the null space projector, so the arm reshapes itself around the sphere while the end-effector keeps following its path.
 
-### Verification
-<!-- TODO: FK matches MuJoCo (0 failures / 100 poses), Jacobian matches finite differences
-     (hand and every link, 0 failures). -->
+### Verification - (via kin_verify.py)
 
+      Number of tests:  100
+      Running the forward kinematics test (forward_kin_test)
+      failures: 0
+      worst difference: 3.491228059600282e-08
+      Running the jacobian test (jacobian_test)
+      failures: 0
+      worst difference: 1.6988610518353653e-10
+      Running the jacobian test links (jacobian_test_links)
+      failures: 0
+      worst difference: 1.671182914275704e-10
 ---
 
 ## Parameters
@@ -142,21 +146,13 @@ tracking error and min clearance and saves the data to `results/`.
 | Name | Value | Meaning |
 |---|---|---|
 | `duration` | 8.0 s | Time for the move from A to B |
-| `feedback_gain` | 5.0 | <!-- TODO --> |
-| `LAMBDA` | 0.01 | <!-- TODO --> |
-| `sphere_r` | 0.10 m | <!-- TODO --> |
-| `link_r` | 0.09 m | <!-- TODO --> |
-| `d_safe` | 0.15 m | <!-- TODO --> |
-| `gain` | 300 | <!-- TODO --> |
+| `feedback_gain` | 5.0 | Its K term in the systems P-Controller  |
+| `LAMBDA` | 0.01 | This serves as our damping factor in the psuedoinverse |
+| `sphere_r` | 0.10 m | This is the radius of the sphere |
+| `link_r` | 0.09 m | The thickness of the link |
+| `d_safe` | 0.15 m | This is the clearence distance, when arm is closed to the object, it pushes it away |
+| `gain` | 300 | This determines the  |
 | `margin` | 0.3 rad | <!-- TODO --> |
 | `k_lim` | 50 | <!-- TODO --> |
 
 ---
-
-## References
-
-- Caltech ME115 course handout on the damped pseudo-inverse:
-  https://robotics.caltech.edu/~jwb/courses/ME115/handouts/damped.pdf
-- MuJoCo: https://mujoco.org
-- MuJoCo Menagerie (Franka Panda model): https://github.com/google-deepmind/mujoco_menagerie
-<!-- TODO: course textbook / lecture notes -->

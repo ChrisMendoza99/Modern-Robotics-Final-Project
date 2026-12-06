@@ -1,7 +1,7 @@
 import numpy as np
 from kin import arm_clearence,  fk, jacobian_point
 from kin import JOINT_LOWER, JOINT_UPPER
-LAMBDA = 0.01
+LAMBDA = 0.01 # This is our damping factor, keeping it safe from singularity
 
 # This gets the desired positional and positional velocity
 def desired(t, start, end, duration):
@@ -150,14 +150,8 @@ if __name__ == "__main__":
         t = k * dt
         q_dot, x, x_d, d = avoidance_controller(q, t, start, end, duration, feedback_gain, center, sphere_r, link_r, d_safe, gain, k_lim, margin)
         err = np.linalg.norm(x_d - x)
-        # if err > max_err:
-        #     max_err = err
         max_err = max(max_err, err)
-        # if d < min_clear:
-        #     min_clear = d
         min_clear = min(min_clear, d)
-        # if np.max(np.abs(q_dot)) > max_qdot:
-        #     max_qdot = np.max(np.abs(q_dot))
         max_qdot = max(max_qdot, np.max(np.abs(q_dot)))
         q = q + q_dot * dt
     print("avoidance: max error", max_err * 1000, "mm | min clearance", min_clear * 1000,

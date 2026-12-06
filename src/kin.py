@@ -134,7 +134,6 @@ def fk(q):
 
 #   Gives us a (3x7) matrix mapping joint speeds
 #   to the velocity of a point to the link k.
-#
 def jacobian_point(frames, point, k):
     J = np.zeros((3, 7))
     for j in range(k):
@@ -163,8 +162,6 @@ def closest_point_on_segment(a, b, c):
     s = clamp(s, 0.0, 1.0) #Clamp down on the range to make sure it does not deviate away
     p = a + s *(b - a)
     return p
-
-
 
 #   Checks that all 7 link segments and returns the
 #   smallest surface-to-surface distance to the sphere,
