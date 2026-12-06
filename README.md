@@ -36,7 +36,7 @@ Sphere radius 0.10 m, links modeled as 0.09 m-radius tubes, move duration 8 s.
 ![Clearence](data_results/Error_and_Clearance_version2.png)
 
 
-The following plot above shows 2 separate graphs, error and clearence. It illustrates the clear exchange when having a robotics move out of the way of an object, with the basic controls error being more minimal versus the avoidance errors, and this also is shown in the clearence, where the avoidance does avoid the sphere at the cost of clearence. 
+The following plot above shows 2 separate graphs, error and clearence. It illustrates the clear exchange when having a robotics move out of the way of an object, with the basic controls error being more minimal versus the avoidance errors, and this also is shown in the clearence, where the avoidance does avoid the sphere at the cost of tracking error. 
 
 ---
 
@@ -60,7 +60,7 @@ The following plot above shows 2 separate graphs, error and clearence. It illust
 Tested on **Ubuntu 24.04** with Python 3.12 and MuJoCo 4.0.1.
 
 (The following code was developed on Arch Linux, however out necessity, distrobox
-was used in order to **Ubuntu 24.04** on the system, and further alleviate any
+was used in order to run **Ubuntu 24.04** on the system, and further alleviate any
 issues in terms of compatibility. )
 
 
@@ -74,8 +74,8 @@ sudo apt install -y git python3-venv python3-pip libegl1 ffmpeg
 ### 2. Get the code and the robot model
 
 ```bash
-git clone https://github.com/ChrisMendoza99/panda-obstacle-avoidance.git
-cd panda-obstacle-avoidance
+git clone https://github.com/ChrisMendoza99/Modern-Robotics-Final-Project.git
+cd Modern-Robotics-Final-Project
 git clone --depth 1 https://github.com/google-deepmind/mujoco_menagerie.git
 ```
 
@@ -98,11 +98,11 @@ python kin_verify.py              # checks the kinematics and Jacobian (all test
 python controllers.py         # quick math-only test of both controllers (no window)
 python simulate.py basic      # basic controller in the MuJoCo viewer
 python simulate.py avoid      # avoidance controller in the MuJoCo viewer
-python plots.py               # TODO: real file name; makes the plots from results/
+python plots.py               # Plots the Error and Clearence
 ```
 
 Close the viewer window after the move finishes; `simulate.py` then prints the max
-tracking error and min clearance and saves the data to `results/`.
+tracking error and min clearance and saves the data to `data_results/`.
 
 ### Troubleshooting
 
@@ -114,11 +114,11 @@ tracking error and min clearance and saves the data to `results/`.
 
 ## How it works
 Both controllers use the same equations/functions, but the more relavent:
-- **Forward kinematics** - This takes the in the joint angles, and then turns gives the pose of both the links and the hand. The controller only works with the position from the links and the position.
-- **Jacobian** - In the context of controller, it determines the speed of a point by a joint
-- **Damped Psuedoinverse** - We use this in order to avoid any blow-ups near the singularities.
+- **Forward kinematics** - This takes in the 7 joint angles, and then it gives the pose of both the links and the hand. Then with the pose, it is then for the hand's position in order to measure the tracking error, and the joint's position axis in order to build the Jacobian.
+- **Jacobian** - In the context of controller, it determines the speed of a point by a joint.
+- **Damped Psuedoinverse** - The Damped Psuedoinverse is used in order to turn the end-effecotr velocity into joint speeds, while the damping aspect prevents any and all blow ups near the singularities.
 - **Basic controller** - With those 3, the basic controller can then follow the path velocity, with a P correction (thats the feedback gain). Although it tracks it correctly, it does not avoid the object, thus why it hit its. By 
-- **Avoidance controller** - Does the same proces as the Basic controller, with the null-space term. The q̇₀ term is what pushes the arm away from the sphere in the simulation, and the 
+- **Avoidance controller** - Does the same proces as the Basic controller, only now it includes the null-space terms in it, which adds the internal joint velocity.
 
 
 ### Why the basic controller fails
@@ -140,19 +140,20 @@ The avoidance controller fixes what the basic controller does, implementing meth
       failures: 0
       worst difference: 1.671182914275704e-10
 ---
+This is to verify whether or not the functions in place work was intented by measuring testing the forward kinematics, jacobian. This to verify before hand that the functions work as intended before running the simulation.
 
 ## Parameters
 
 | Name | Value | Meaning |
 |---|---|---|
-| `duration` | 8.0 s | Time for the move from A to B |
-| `feedback_gain` | 5.0 | Its K term in the systems P-Controller  |
-| `LAMBDA` | 0.01 | This serves as our damping factor in the psuedoinverse |
-| `sphere_r` | 0.10 m | This is the radius of the sphere |
-| `link_r` | 0.09 m | The thickness of the link |
-| `d_safe` | 0.15 m | This is the clearence distance, when arm is closed to the object, it pushes it away |
-| `gain` | 300 | This determines the  |
-| `margin` | 0.3 rad | <!-- TODO --> |
-| `k_lim` | 50 | <!-- TODO --> |
+| `duration` | 8.0 s | Time for the move from A to B. |
+| `feedback_gain` | 5.0 | Its K term in the systems P-Controller.  |
+| `LAMBDA` | 0.01 | This serves as our damping factor in the psuedoinverse. |
+| `sphere_r` | 0.10 m | This is the radius of the sphere. |
+| `link_r` | 0.09 m | The thickness of the link. |
+| `d_safe` | 0.15 m | This is the clearence distance, when arm is closed to the object, it pushes it away. |
+| `gain` | 300 | This determines how strongly it pushes away once inside d_safe.   |
+| `margin` | 0.3 rad | How close a joint can get to its limit push turns on. |
+| `k_lim` | 50 | How strongly a joint is pushed once inside that margin. |
 
 ---
