@@ -103,8 +103,8 @@ def jacobian_test():
     print("worst difference:", worst)
 
 
-
-
+# In the Jacobian test run, the test is to check every link
+# on the robotic arm
 def jacobian_links_tests():
     rng = np.random.default_rng(2)
     failure = 0
