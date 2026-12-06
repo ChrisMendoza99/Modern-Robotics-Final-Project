@@ -9,7 +9,7 @@ All kinematics, Jacobians and controllers are written from scratch with NumPy.
 MuJoCo is used **only** as the physics simulator and renderer; no robotics library
 functions and no ROS/ROS2 are used in the controllers.
 
-**Homepage:** <!-- TODO: https://<your-username>.github.io/<repo>/ -->
+**Homepage:** (https://chrismendoza99.github.io/Modern-Robotics-Final-Project/)
 
 ---
 
