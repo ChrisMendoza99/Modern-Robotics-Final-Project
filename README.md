@@ -94,11 +94,11 @@ pip install -r requirements.txt
 ### 4. Run
 
 ```bash
-python kin_verify.py              # checks the kinematics and Jacobian (all tests should report 0 failures)
-python controllers.py         # quick math-only test of both controllers (no window)
-python simulate.py basic      # basic controller in the MuJoCo viewer
-python simulate.py avoid      # avoidance controller in the MuJoCo viewer
-python plots.py               # Plots the Error and Clearence
+python src/kin_verify.py              # checks the kinematics and Jacobian (all tests should report 0 failures)
+python src/controllers.py         # quick math-only test of both controllers (no window)
+python src/simulate.py basic      # basic controller in the MuJoCo viewer
+python src/simulate.py avoid      # avoidance controller in the MuJoCo viewer
+python src/plots.py               # Plots the Error and Clearence
 ```
 
 Close the viewer window after the move finishes; `simulate.py` then prints the max
