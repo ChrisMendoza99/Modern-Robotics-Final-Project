@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 
 
 # Load the npz files into their respective axis's
-with np.load("results_avoid.npz") as data1, np.load("results_basic.npz") as data2:
+with np.load("data_results/results_avoid.npz") as data1, np.load("data_results/results_basic.npz") as data2:
     x1, y1 = data1["t"], data1["err"]
     x2, y2 = data2["t"], data2["err"]
     x3, y3 = data1["t"], data1["clear"]
@@ -34,4 +34,5 @@ ax2.legend()
 
 # Plot the graph
 plt.tight_layout()
+plt.savefig("data_results/Error_and_Clearance_version2.png", dpi=300, bbox_inches="tight")
 plt.show()
