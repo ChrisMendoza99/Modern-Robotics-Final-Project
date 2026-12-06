@@ -87,3 +87,71 @@ def avoidance_controller(q, t, start, end, duration, feedback_gain, center, sphe
     q_dot = q_dot + N @ q_dot_0
 
     return q_dot, endf_effector, desired_pos, best_clearence
+
+# Main function for testing purposes
+if __name__ == "__main__":
+    rng = np.random.default_rng(0)
+    # -------------------- Constants --------------------
+    # A -> B
+    A = np.array([0.0, 0.0, 0.0]) # Where we start in space
+    B = np.array([1.0,0.0,0.0])   # Whare we want to be at
+    # T is the total time for the move
+    T = 5.0
+    # The position of the qpos
+    q_home = np.array([0, 0, 0, -1.57079, 0, 1.57079, -0.7853])
+    J = rng.standard_normal((3, 7))
+
+    #Test the damped psudeo-inverse
+    p = damped_psuedoinverse(J, LAMBDA)
+    print(J @ damped_psuedoinverse(J, 0))
+    print(np.allclose(J @ p, np.eye(3)))
+    print(J @ p)
+
+    #Test the desired function
+    for t in [0.0, T/2, T, 2 * T]:
+        x_d, x_dot = desired(t, A, B, T)
+        print("t =", t, "| x_d =", x_d, "| x_dot =", x_dot)
+
+    #Testing without using the MuJoCo
+    q = q_home.copy()
+    start = fk(q)[7][:3, 3] # Our starting postion
+    end = start + np.array([0.0, 0.4, 0.0]) # Our desired end goal position
+    duration = 5.0 # Total duration
+    dt = 0.002 # The timestep
+    feedback_gain = 5.0 # K is our feedback gain
+    max_err = 0.0 # The error that occurs during caculation
+    n_steps = int((T + 1.0)/dt) # Convert this into a big number for conversions sake
+    for k in range(n_steps):
+        t = k * dt #Since we are doing approximately ~3000, we renormalize the steps
+        q_dot, endf_pos, desired_pos = basic_controller(q, t, start,end, duration,feedback_gain) # Run the basic controller
+        err = np.linalg.norm(desired_pos - endf_pos) # This measures the distance error
+        max_err = max(max_err, err) # What is the maximum error we get when running
+        q = q + q_dot * dt # calculate the new position of the joint angle by adding the displacement
+
+    print("Our starting position at A: ", start)
+    print("Our final position at B: ", end)
+    print("Error: ", max_err, "mm")
+
+    # Testing the avoidence control!
+    print("Now we test the avoidance controller!")
+    print("First the arm clearence")
+    center = np.array([0.32, 0.20, 0.60])
+    q = q_home.copy()
+    max_qdot = 0.0
+    min_clear = np.inf
+    sphere_r = 0.06
+    link_r = 0.07
+    d_safe = 0.15
+    gain = 300.0
+    k_lim = 50
+    margin = 0.3
+    for k in range(n_steps):
+        t = k * dt
+        q_dot, x, x_d, d = avoidance_controller(q, t, start, end, duration, feedback_gain, center, sphere_r, link_r, d_safe, gain, k_lim, margin)
+        err = np.linalg.norm(x_d - x)
+        max_err = max(max_err, err)
+        min_clear = min(min_clear, d)
+        max_qdot = max(max_qdot, np.max(np.abs(q_dot)))
+        q = q + q_dot * dt
+    print("avoidance: max error", max_err * 1000, "mm | min clearance", min_clear * 1000,
+            "mm | fastest joint", max_qdot, "rad/s")
